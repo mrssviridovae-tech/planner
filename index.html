@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Платёжный календарь — учебная копия</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js"></script>
+<main>
+<header>
+  <h1>Платёжный календарь — учебная копия</h1>
+  <button id="manage">Справочники</button>
+  <button id="preview">Посмотреть отчёт</button>
+  <button id="importBank">Загрузить выписку 1С</button>
+  <input id="bankFile" type="file" accept=".txt,text/plain" hidden>
+  <button id="download">Скачать резервную копию</button>
+  <button id="restore">Восстановить из копии</button>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
+  <button id="add">＋ Добавить платёж</button>
+</header>
+<div id="notice" role="status"></div>
+<p id="error" role="alert"></p>
+<section id="bank" hidden>
+  <header><h2>Сверка выписки</h2><button id="closeBank">Закрыть выписку</button></header>
+  <p id="bankSummary" role="status"></p>
+  <div id="operations"></div>
+</section>
+<div class="totals" aria-live="polite">
+  <div>План за месяц<output id="planTotal"></output></div>
+  <div>Оплачено за месяц<output id="paidTotal"></output></div>
+  <div>В обработке<output id="pendingTotal"></output><small id="missing"></small></div>
+</div>
+<div id="filters">
+  <label>Месяц<input id="month" type="month" required></label>
+  <label>Статус<select id="filterStatus"><option value="">Все</option><option>План</option><option>Факт</option><option>В обработке</option></select></label>
+  <label>Контрагент<input id="search" type="search" placeholder="Поиск по названию"></label>
+  <label>Подразделение<select id="department"></select></label>
+  <label>Статья расходов<select id="category"></select></label>
+  <button id="reset">Сбросить фильтры</button>
+</div>
+<section>
+<table>
+<thead><tr>
+<th>Дата внесения</th><th>Статус</th><th>Периодичность оплаты</th><th>Контрагент</th><th>Сумма, ₽</th>
+<th>Плановая дата</th><th>Фактическая дата</th><th>Реквизиты</th>
+<th>За что платим</th><th>Статья расходов</th><th>Подразделение</th>
+<th>Ответственный</th><th>Комментарий</th><th>Действия</th>
+</tr></thead>
+<tbody></tbody>
+</table>
+<div id="empty">Платежей пока нет</div>
+</section>
+</main>
+<dialog aria-labelledby="title">
+<form>
+<h2 id="title"></h2>
+<div class="grid">
+<label>Статус<select name="status"><option>План</option><option>Факт</option><option>В обработке</option></select></label>
+<label hidden>Месяц обработки *<input type="month" name="processingMonth"></label>
+<label>Периодичность оплаты
+  <select name="frequency">
+    <option value="">Не указана</option>
+    <option>Единоразово</option>
+    <option>Еженедельно</option>
+    <option>Ежемесячно</option>
+    <option>Ежеквартально</option>
+    <option>Ежегодно</option>
+  </select>
+</label>
+<label>Дата внесения *<input name="created" type="date" required></label>
+<label>Дата плановой оплаты <span id="star">*</span><input name="planned" type="date"></label>
+<label>Дата фактической оплаты *<input name="paid" type="date"></label>
+<label>Контрагент *<input name="company" required></label>
+<label>Сумма, ₽ <span id="amountStar">*</span><input name="amount" inputmode="decimal" required></label>
+<label>Реквизиты<input name="details"></label>
+<label>За что платим<input name="purpose"></label>
+<label>Подразделение *<select name="department" required></select></label>
+<label>Статья расходов *<select name="category" required></select></label>
+<label>Ответственный *
+  <input name="owner" list="owners" placeholder="Введите имя или выберите из списка" autocomplete="off" required>
+  <datalist id="owners"></datalist>
+</label>
+<label>Комментарий<input name="comment"></label>
+</div>
+<p>* Обязательные поля.</p>
+<p role="alert" id="failure"></p>
+<footer><button type="button" id="cancel">Отмена</button><button>Сохранить</button></footer>
+</form>
+</dialog>
+<dialog id="previewWindow" aria-label="Просмотр отчёта">
+  <header><strong>Предпросмотр на компьютере</strong><button id="closePreview">Закрыть</button></header>
+  <iframe title="Отчёт для руководителя"></iframe>
+</dialog>
+<dialog id="directory" aria-label="Справочники">
+  <header><h2>Справочники</h2><button id="closeDirectory">Закрыть</button></header>
+  <select id="directoryType" aria-label="Справочник">
+    <option value="department">Подразделения</option><option value="category">Статьи расходов</option><option value="owner">Ответственные</option>
+  </select>
+  <div class="entry"><input id="newEntry" placeholder="Новое название" aria-label="Новое название"><button id="addEntry">Добавить</button></div>
+  <p id="directoryError" role="alert"></p>
+  <div id="entries"></div>
+</dialog>
+</html>

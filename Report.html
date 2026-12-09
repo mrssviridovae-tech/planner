@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Платёжный календарь</title>
+<style>
+* { box-sizing: border-box }
+body { background:#f1f6fc; color:#192f4c; margin:0; font:16px system-ui,sans-serif }
+main { max-width:660px; padding:22px 16px; margin:auto }
+h1 { font-size:24px; margin:0 0 16px }
+input,select,button { font:inherit; width:100%; min-width:0; border:1px solid #b8cce4; background:white; color:inherit; border-radius:9px; padding:11px 8px; margin-top:6px }
+button { background:#1655bc; color:white; cursor:pointer }
+label { min-width:0; font-size:14px }
+label input,label select { font-size:16px }
+form,article { padding:16px; border-radius:14px; background:white; margin-bottom:10px }
+.filters,article { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:10px }
+article { grid-template-columns:minmax(0,1fr) auto; overflow-wrap:anywhere }
+article span { text-align:right; font-weight:600 }
+small,#updated { color:#516680; font-size:14px }
+small:last-child { text-align:right }
+.paid { color:#096049 }
+.total { background:linear-gradient(115deg,#103d88,#1763c4); color:white; padding:18px; border-radius:18px; margin:16px 0; font-size:14px }
+.breakdown,.heading { display:flex; justify-content:space-between; gap:10px; align-items:center }
+.breakdown { flex-wrap:wrap; border-top:1px solid #ffffff50; margin-top:14px; padding-top:12px }
+.breakdown output { font-size:17px }
+.filters { background:white; border-radius:16px; padding:14px }
+.wide { grid-column:1/-1 }
+#reset { width:auto; margin:0; background:transparent; color:#1555aa; border:0; font-size:14px; font-weight:600 }
+article { gap:6px; align-items:start; border:1px solid #dfe9f6 }
+article span { font-size:15px }
+article small:last-child { justify-self:end; border-radius:8px; padding:3px 7px; color:#1654ae; background:#eaf2ff; font-size:13px }
+article small.paid { color:#076748; background:#dff7ee }
+#chart { background:white; border-radius:16px; padding:16px; margin:12px 0 }
+#chart summary { cursor:pointer; font-weight:650 }
+.legend { display:flex; gap:16px; margin:12px 0 0; font-size:13px; color:#435975 }
+.legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; background:#07856d }
+.legend span + span::before { background:#538af0 }
+#bars { max-height:42vh; overflow:auto }
+.bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 10px; background:white; color:#192f4c; text-align:left; padding:10px 2px; margin:0; border:0; font-size:14px; overflow-wrap:anywhere }
+.bar:hover,.bar:focus-visible { background:#f2f7ff }
+.bar strong { font-variant-numeric:tabular-nums }
+.track { display:flex; width:100%; height:10px; border-radius:5px; overflow:hidden; background:#edf2fa }
+.track span:first-child { background:#07856d }
+.track span:last-child { background:#538af0 }
+@media(max-width:480px) {
+  main { padding:14px 10px }
+  h1 { font-size:21px; margin-bottom:6px }
+  #updated { margin:6px 0 12px; font-size:13px }
+  .filters label:nth-child(n+3) { grid-column:1/-1 }
+  input,select { padding:9px 5px }
+  article { padding:12px; grid-template-columns:minmax(0,1fr) minmax(0,46%) }
+}
+output { font-size:26px; font-weight:650; display:block; overflow-wrap:anywhere }
+#logout { background:transparent; color:#164787 }
+#message { color:#9f2832 }
+#rows article { padding:8px 10px; margin-bottom:5px; gap:2px 8px; font-size:14px; border-radius:10px }
+#rows article span { font-size:14px }
+#rows article small { font-size:12px }
+#rows article small:last-child { padding:1px 6px }
+</style>
+<main>
+<h1>Платёжный календарь</h1>
+<form id="login">
+<label>Пароль для просмотра<input id="password" type="password" required autocomplete="current-password"></label>
+<button>Открыть отчёт</button>
+</form>
+<p id="message" role="alert"></p>
+<div id="report" hidden>
+<p id="updated"></p>
+<div class="filters">
+<label>Месяц<input type="month" id="month" required></label>
+<label>Статус<select id="status"><option value="">Все</option><option value="Факт">Оплачено</option><option value="План">Не оплачено</option></select></label>
+<label>Контрагент<select id="company"></select></label>
+<label>Статья расходов<select id="category"></select></label>
+</div>
+<div class="total" aria-live="polite">
+  Оплачено по выборке<output id="spent"></output>
+  <div class="breakdown">
+    <div>Ещё в плане<output id="planned"></output></div>
+    <div>Всего по выборке<output id="sum"></output></div>
+  </div>
+</div>
+<details id="chart" open>
+  <summary>По статьям расходов</summary>
+  <div class="legend"><span>Оплачено</span><span>В плане</span></div>
+  <div id="bars"></div>
+</details>
+<div class="heading"><strong id="count"></strong><button id="reset">Сбросить фильтры</button></div>
+<div id="rows"></div>
+<button id="logout">Выйти на этом устройстве</button>
+</div>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const storageKey = "calendar-report-device";
+let payments = [];
+function rubles(value) {
+  return (value / 100n).toLocaleString("ru-RU") + "," + String(value % 100n).padStart(2, "0") + " ₽";
+}
+function renderChart(groups) {
+  const bars = get("bars");
+  bars.replaceChildren();
+  get("chart").hidden = !groups.size;
+  const sorted = [...groups.values()].sort((a,b) => Number(b.total - a.total));
+  if (!sorted.length) return;
+  const maximum = Number(sorted[0].total);
+  for (const group of sorted) {
+    const button = document.createElement("button");
+    button.className = "bar";
+    const name = document.createElement("span");
+    name.textContent = group.category;
+    const amount = document.createElement("strong");
+    amount.textContent = rubles(group.total);
+    const track = document.createElement("span");
+    track.className = "track";
+    const plan = group.total - group.paid;
+    for (const value of [group.paid, plan]) {
+      const segment = document.createElement("span");
+      segment.style.width = (100 * Number(value) / maximum) + "%";
+      track.append(segment);
+    }
+    button.setAttribute("aria-label", group.category + ". Оплачено " + rubles(group.paid) +
+      ". В плане " + rubles(plan) + ". Изменить отбор по статье");
+    button.onclick = () => {
+      const select = get("category");
+      select.value = select.value === group.category ? "" : group.category;
+      render();
+    };
+    button.append(name, amount, track);
+    bars.append(button);
+  }
+  bars.scrollTop = 0;
+}
+function render() {
+  const list = get("rows");
+  list.replaceChildren();
+  const month = get("month").value;
+  const status = get("status").value;
+  const company = get("company").value;
+  const category = get("category").value;
+  let spent = 0n;
+  let planned = 0n;
+  const groups = new Map();
+  for (const p of payments) {
+    if (p.date.slice(0, 7) !== month || (status && status !== p.status)) continue;
+    if ((company && p.company !== company) || (category && p.category !== category)) continue;
+    const value = BigInt(p.amount);
+    const group = groups.get(p.category) || {category:p.category, total:0n, paid:0n};
+    group.total += value;
+    if (p.status === "Факт") {
+      spent += value;
+      group.paid += value;
+    } else {
+      planned += value;
+    }
+    groups.set(p.category, group);
+    const row = document.createElement("article");
+    const [name, amount, date, state] = ["strong","span","small","small"].map(tag => document.createElement(tag));
+    name.textContent = p.company;
+    amount.textContent = rubles(BigInt(p.amount));
+    date.textContent = p.date.split("-").reverse().join(".");
+    state.textContent = p.status === "Факт" ? "Оплачено" : "Не оплачено";
+    if (p.status === "Факт") state.className = "paid";
+    const expense = document.createElement("small");
+    expense.className = "wide";
+    expense.textContent = p.category;
+    row.append(name, amount, expense, date, state);
+    list.append(row);
+  }
+  renderChart(groups);
+  get("count").textContent = "Платежей — " + list.childElementCount;
+  get("spent").textContent = rubles(spent);
+  get("planned").textContent = rubles(planned);
+  get("sum").textContent = rubles(spent + planned);
+  if (!list.childElementCount) list.textContent = month ? "Нет платежей по выбранным условиям" : "Выберите месяц";
+}
+function remember(token) {
+  try {
+    if (token) localStorage.setItem(storageKey, token);
+    else localStorage.removeItem(storageKey);
+  } catch {
+    get("message").textContent = "Браузер ограничил запоминание входа.";
+  }
+}
+function openReport(password, token) {
+  get("login").hidden = true;
+  get("message").textContent = "Открываем отчёт…";
+  google.script.run.withFailureHandler(() => {
+    get("login").hidden = false;
+    get("message").textContent = "Не удалось загрузить отчёт. Повторите попытку.";
+  }).withSuccessHandler(data => {
+    get("message").textContent = "";
+    if (!data) {
+      remember("");
+      get("login").hidden = false;
+      get("message").textContent = token ? "Войдите заново." : "Проверьте пароль.";
+      return;
+    }
+    remember(data.token);
+    if (!data.updated) {
+      showExample();
+      return;
+    }
+    showRows(data.rows, currentMonth, data.updated ? "Обновлено " + new Date(data.updated).toLocaleString("ru-RU") : "Пока нет публикаций");
+  }).readReport(password, token);
+}
+get("login").onsubmit = event => {
+  event.preventDefault();
+  openReport(get("password").value, "");
+  get("password").value = "";
+};
+get("month").oninput = render;
+const selectors = ["status","company","category"];
+for (const id of selectors) get(id).onchange = render;
+let initialMonth;
+function resetFilters() {
+  get("month").value = initialMonth;
+  for (const id of selectors) get(id).value = "";
+  render();
+}
+get("reset").onclick = resetFilters;
+get("logout").onclick = () => {
+  remember("");
+  payments = [];
+  for (const id of ["company","category"]) get(id).replaceChildren();
+  render();
+  get("report").hidden = true;
+  get("login").hidden = false;
+};
+const currentMonth = new Date().toLocaleDateString("sv-SE").slice(0,7);
+function showRows(rows, month, caption) {
+  payments = rows.map(p => ({...p, category:p.category || "Без статьи"})).sort((a,b) => a.date.localeCompare(b.date));
+  initialMonth = month || currentMonth;
+  for (const id of ["company","category"]) {
+    const values = [...new Set(payments.map(p => p[id]))].sort((a,b) => a.localeCompare(b,"ru"));
+    get(id).replaceChildren(new Option("Все",""));
+    for (const value of values) get(id).add(new Option(value));
+  }
+  get("updated").textContent = caption;
+  get("report").hidden = false;
+  resetFilters();
+}
+if (location.protocol === "file:" && location.hash === "#preview" && parent !== window) {
+  get("login").hidden = get("logout").hidden = true;
+  window.addEventListener("message", event => {
+    if (event.source !== parent || !Array.isArray(event.data?.rows)) return;
+    showRows(event.data.rows, event.data.month, "Данные из календаря на этом компьютере");
+  });
+  parent.postMessage("preview-ready", "*");
+} else if (location.protocol === "file:" && parent === window) {
+  get("login").hidden = get("logout").hidden = true;
+  showExample();
+}
+function showExample() {
+  showRows([
+    {company:"БЦ «Север»", category:"Аренда офиса", date:currentMonth+"-03", amount:12500000, status:"Факт"},
+    {company:"ООО «Ромашка»", category:"Канцтовары, бумага", date:currentMonth+"-05", amount:1260000, status:"Факт"},
+    {company:"ООО «Ромашка»", category:"Доставка", date:currentMonth+"-07", amount:190000, status:"Факт"},
+    {company:"ООО «Ромашка»", category:"Канцтовары, бумага", date:currentMonth+"-09", amount:4750050, status:"План"},
+    {company:"Служба доставки", category:"Доставка", date:currentMonth+"-14", amount:825000, status:"План"}
+  ], currentMonth, "Пример отчёта · Вымышленные платежи");
+}
+let stored;
+try { stored = localStorage.getItem(storageKey); } catch {}
+if (stored && typeof google !== "undefined") openReport("", stored);
+</script>
+</html>

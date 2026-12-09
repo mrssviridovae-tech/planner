@@ -1,0 +1,67 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #eff5fc; color: #173252; font: 15px "Segoe UI", sans-serif }
+main { margin: 3vw 2vw }
+header, footer { display: flex; align-items: center; gap: 12px; justify-content: space-between }
+h1, h2 { margin: 0 }
+h1 { font-size: 28px }
+header { flex-wrap: wrap }
+header h1 { margin-right: auto }
+#download, #restore { color: #174f9d; background: white; border: 1px solid #b5c7df }
+input[hidden] { display: none }
+#bank { padding: 20px; margin-bottom: 20px; max-height: 60vh }
+#bank header { position: sticky; top: -20px; background: white; padding: 10px 0 }
+#bank h2 { font-size: 20px }
+#bank article { padding: 15px 0; border-top: 1px solid #dae5f2; overflow-wrap: anywhere }
+#bank article p { margin: 6px 0 12px; color: #506884 }
+#bank button { font-size: 14px; margin: 3px 8px 3px 0 }
+#bank button:not(.createFact) { background: #edf4ff; color: #174f9d }
+#bank .candidate { display: block; text-align: left; white-space: normal; max-width: 100% }
+#bank .linked { color: #096049 }
+#notice:not(:empty) { margin-top: 14px; color: #096049 }
+button, input, select { font: inherit; border-radius: 7px; padding: 9px 12px }
+button { cursor: pointer; border: 0; background: #185dcc; color: white; font-weight: 600 }
+button:hover { filter: brightness(.9) }
+button:disabled { opacity: .5 }
+section, dialog { background: white; border: 1px solid #dae5f2; border-radius: 14px; box-shadow: 0 6px 24px #1339680b }
+section { margin-top: 24px; overflow: auto; max-height: 78vh }
+table { width: 100%; border-spacing: 0; font-size: 13px }
+th, td { padding: 13px 8px; text-align: left; border-bottom: 1px solid #e4ebf4 }
+th { background: #e1edfc; position: sticky; top: 0; z-index: 1 }
+td { min-width: 85px; overflow-wrap: anywhere }
+td:first-child, td:nth-child(5), td:nth-child(6), td:nth-child(7) { white-space: nowrap }
+td select[name="frequency"] { min-width: 155px; padding: 5px 7px; font-size: 13px }
+td select { min-width: 82px; margin: 0; cursor: pointer }
+td:last-child { min-width: 150px }
+td button, #cancel { background: #edf4ff; color: #174f9d }
+td button { padding: 5px; margin: 2px; font-size: 12px }
+.delete, [role=alert] { color: #ac2536 }
+.delete { background: #fff1f2 }
+.plan, .paid { padding: 4px 9px; border-radius: 12px; background: #e5efff; color: #154995 }
+.paid { background: #d9f5ea; color: #096049 }
+#empty { padding: 64px; text-align: center; color: #506884 }
+dialog { width: 720px; padding: 26px; color: inherit }
+dialog::backdrop { background: #0b244d66 }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 20px; margin-top: 18px }
+label { font-weight: 600; font-size: 14px }
+input, select { display: block; width: 100%; border: 1px solid #b5c7df; background: white; margin-top: 5px; font-weight: 400; color: inherit }
+footer { justify-content: flex-end }
+form p { font-size: 13px }
+:focus-visible { outline: 3px solid #4687ee; outline-offset: 2px }
+.totals { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; margin: 24px 0 }
+.totals div:last-child, td .pending { background:#fff0ce; color:#754600 }
+td .pending { min-width:135px; padding:5px }
+.totals div { padding: 20px 24px; border-radius: 14px; background: #dcecff; color: #164787; font-weight: 600 }
+.totals div + div { background: #174fae; color: white }
+output { display: block; margin-top: 4px; font-size: 28px; font-variant-numeric: tabular-nums }
+#filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px }
+#filters label { flex: 1 1 150px; min-width: 0 }
+#filters label:first-child { flex-basis: 190px }
+#filters label:nth-child(3) { flex-grow: 2 }
+#filters select, #filters input, #reset { height: 42px }
+#reset { background: white; border: 1px solid #b5c7df; color: #174f9d }
+#previewWindow { width: 520px; padding: 12px }
+#previewWindow iframe { display: block; width: 100%; height: 72vh; border: 0; margin-top: 12px }
+#entries { max-height:50vh; overflow:auto }
+#entries div, .entry { display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #dae5f2 }
+#entries span { flex:1; overflow-wrap:anywhere }
+#entries button { font-size:13px; background:#edf4ff; color:#174f9d }
